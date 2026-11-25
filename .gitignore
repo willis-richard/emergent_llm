@@ -47,3 +47,7 @@ test2/
 # Emacs
 .#*
 flycheck_*
+
+# Claude
+CLAUDE.local.md
+outputs/

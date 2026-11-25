@@ -1,0 +1,30 @@
+Referee: 1
+
+Comments to Author(s)
+This paper presents a framework for evaluating collective behaviour among LLM-generated policy agents through behavioural fingerprinting, self-play robustness, and cultural evolution. The authors translate natural-language strategies into executable code and evaluate three LLMs across three social dilemma games. The experiments examine how model choice, prompting attitude, and group size influence cooperation and collective welfare in populations of hundreds of agents.
+
+It is meaningful to investigate the collective consequences of LLM interactions beyond individual capabilities. The policy-level approach enables scalable evaluation, while the three complementary analyses provide useful insights into cooperation and population dynamics. The manuscript is generally well organised, and the experimental findings are informative.
+
+However, I have the following questions or suggestions for the authors:
+
+1. The authors use pre-generated code strategies that respond to interaction histories. Although the policy-fidelity experiment checks consistency between code execution and LLMs following predefined strategies, it remains unclear whether LLMs deciding directly from updated histories without a predefined strategy would produce similar outcomes. A small-scale comparison of cooperation and collective welfare under equivalent information conditions would help clarify this distinction.
+
+2. The use of attitude synonyms addresses some wording variation, but robustness to alternative game descriptions remains unclear. I suggest regenerating and evaluating strategies using paraphrased or contextualised prompts while keeping rules, payoffs, and available information unchanged. This would help assess whether cooperation, welfare, relative model performance, and group-size trends remain consistent.
+
+3. The self-play experiments mix attitudes within a single model. Could the authors include a few fixed-composition experiments mixing strategies from different models? Controlling group size and attitude proportions would help assess whether the welfare patterns observed in self-play remain robust in heterogeneous populations.
+
+4. Gemini’s performance in the Common Pool Resource game deteriorates substantially as group size increases. Could the authors analyse cooperation and resource-stock trajectories from actual interactions to explain this pattern?
+
+
+Referee: 2
+
+Comments to Author(s)
+This paper investigates the collective behaviour of large populations of agents executing LLM-generated strategies across three social dilemmas. The authors propose a policy-level evaluation framework combining behavioural fingerprinting, self-play robustness, and cultural evolution. Their results reveal substantial differences in collective welfare across models and games, and show that cultural evolution tends to favour selfish strategies and low-welfare outcomes in larger groups. The paper presents a substantial amount of experimental work, and the evaluation framework and extensive empirical results are valuable. However, I have several concerns:
+﻿
+1. The Introduction provides a general motivation for studying collective behaviour in LLM agents, but the specific research gap is not sufficiently established. What exactly remains unknown from existing studies, and which research questions does this work aim to answer? These should be more clearly articulated.
+﻿
+2. The current contributions mainly emphasise the proposed framework, experimental scale, and open-source implementation. However, it remains unclear what new scientific insights this study provides beyond scaling up existing evaluations. The authors should more explicitly distinguish their contributions from prior work and highlight the novel findings.
+﻿
+3. The three analyses are individually meaningful, but their connections are not sufficiently developed. In particular, how do the behavioural fingerprints explain the self-play outcomes, and how do these outcomes relate to the observed cultural evolution? A clearer connection between the three analyses would strengthen the overall narrative.
+﻿
+4. The paper presents extensive results, but the key takeaways are not sufficiently synthesised into a coherent scientific conclusion. The authors should more clearly explain what general insights emerge across different models, games, and population sizes, while distinguishing consistent findings from setting-specific observations. The Abstract and Conclusion should also better reflect these insights rather than primarily summarising experimental outcomes.
