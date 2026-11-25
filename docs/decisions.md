@@ -1,6 +1,8 @@
 # Decisions
 
-Draft plan: can discuss refining this fist.
+Draft plan: can discuss refining this fist. In general, I am trying to get by with the minimum here, because I have other academic priorities.
+
+Note that gemini preview has been removed. I am just continuing using the currently available version.
 
 Context and conventions
 Five experiments are needed to answer reviewers of the paper "Evaluating Collective Behaviour of Hundreds of LLM Agents". The codebase is the emergent_llm repository; reuse its existing game implementations, strategy loaders, self-play sampler, fingerprinting and plotting code wherever possible rather than writing parallel versions.
@@ -33,6 +35,7 @@ Check this has already been done properly.
 R1.4 Gemini CPR failure diagnosis
 Goal: explain why all-Collective Gemini groups in the CPR reach only about 50% welfare efficiency at n = 64 while doing well at n = 4. Claude and GPT Collective sets are run identically as controls. Working hypothesis to test, not assume: a minority of strategies are triggered by rare defections (e.g. cooperate only if all opponents cooperated), and larger groups make such triggers, and the resulting cascade through stock dynamics, more likely.
 All steps use all-Collective groups in the CPR unless stated.
+1.  Mean Stock and Cooperation trajectories, with some indicator of noise.
 1.  Welfare distribution. For each model and n in {4, 16, 64, 256}, plot the distribution of per-game welfare efficiency over the 200 existing games (violin or strip plot). 
 2.  For each game record the first round in which anyone defects and which strategies defected in that round. For each strategy compute the first-defector rate. Output the top names of the top X by first-defector rate. The we need some comparison to groups with/without them?>
 R2.3 Schelling diagrams
@@ -40,5 +43,4 @@ Goal: link self-play to cultural evolution by showing the payoff advantage of Se
 Setup: reuse the existing single-model self-play runs if per-agent payoffs and attitudes were saved; otherwise rerun the self-play sweep at n in {4, 64}, 200 reps per composition, saving them.
 Outputs:
 1.  Figure: rows = games, columns = models, separate figures for n = 4 and n = 64. In each panel, x = Collective proportion; y = mean normalised payoff of Collective agents (solid), Selfish agents (dashed) and the group mean (thin black). Use the R1.3 plotting function with two types.
-
 
