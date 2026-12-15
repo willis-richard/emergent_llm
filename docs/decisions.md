@@ -1,5 +1,35 @@
 # Decisions
 
+## 2026-12-15: remaining decisions
+
+- Round numbering: the repo is correct going forwards. Everything new numbers rounds from 0. The deposited descriptions (rounds from 1) are used through an adapter, `replicate_strategies.py --description_round_base 1`, which replicate.sh passes. The deposited code strategies need no adapter.
+- R1.2: generate with the current conventions rather than the old wording. This accepts a small extra difference (round index, `m ≤ n`) on top of the framing and the unavoidable model-version and API changes; the rebuttal notes it. New strategies go in strategies/api and results in results/api, through the existing -s/-r options. Code: a `--framing api` option, used for both the description and code steps.
+- R1.4 step 3: rerun all-Collective CPR groups with the top X first-defector strategies removed, and as a control with X random Collective strategies removed. X is a parameter, default 5% of the Collective strategies. No forcing of strategies into groups.
+
+## 2026-11-25: after the code review
+
+- Claude Fable 5 was added after the paper. It is excluded from all pipelines through the model list in config.sh; its strategy files stay.
+- Supersedes "outputs under results/revision/<item>/" below: new experiments are kept apart by naming within the existing results layout, not by new results directories.
+- R1.2 fingerprints use the default history (trajectory) weighting, for consistency with the paper.
+- Fidelity discards: the existing logs show none, so no tracking code is added.
+- The round-numbering mismatch between the deposited descriptions (rounds from 1) and the current prompts (rounds from 0) is known and intended.
+- Code-review fixes kept to the essentials, in one commit: Fable exclusion, private random generators, current Gemini ID, fidelity table paths, delete test_cpr.py, one mislabelled table. Truncation checks, retry backoff and shell-option fixes were dropped as unnecessary.
+- Commit layout: plan docs, then one commit of fixes to the existing code, then one commit per reviewer point (amended as that point evolves).
+
+## 2026-11-25: plan agreed
+
+- Scope: Claude writes only the code. The user runs the experiments and writes the rebuttal. Keep everything to the minimum needed. One commit per step, starting with a review of the repo for improvements.
+- Outputs go under results/revision/<item>/ (results/ is gitignored), with paths passed as arguments.
+- Ignore the claude-fable-5 results. Only the three paper models are used.
+- There is no GPU server. Code is tested here at small scale; the user runs the full experiments.
+- R1.1: do the experiment rather than push back, because the reviewer asked for a small-scale comparison. Default to n_C in {0, 4} at n = 4. The script resumes: rerunning with more reps loads the completed games and runs only the missing ones. The rebuttal can use the call count for round-by-round play at n = 256 to argue for the policy-level approach.
+- R1.2: the framing Δ is the difference in cooperation rate (read straight from the fingerprints), on the same scale as the attitude Δ.
+- R1.3: already covered by the existing cross-play mode (run_tournament.py with several strategy files). It controls group size and attitude proportion, and the models are equally represented in expectation. No new sampler. Optionally, a figure comparing cross-play welfare with the self-play curves.
+- R1.4: matches save only totals, even with full output, and the user does not keep full output anyway. Add an option that records small per-game, per-round aggregates (stock, cooperator count, first defection round and the strategies that defected first). The runs are regenerated whenever needed. Step 3 (comparing groups with and without the strategies that defect first) is still undecided.
+- R2.3: built from the existing self-play summaries (per-type mean scores per composition), so no reruns. There are no per-type error bars, because the summaries do not save per-type SDs.
+
+## Original draft plan
+
 Draft plan: can discuss refining this fist. In general, I am trying to get by with the minimum here, because I have other academic priorities.
 
 Note that gemini preview has been removed. I am just continuing using the currently available version.
@@ -16,12 +46,12 @@ R1.1 Action-level play vs code strategies
 Goal: test whether LLMs choosing actions round by round, with no prior strategy step, produce similar cooperation and welfare to the code strategies, under equivalent information.
 Setup:
 • Game: PGG only, n = 4, r = 20.
-• Compositions: n_C in {0, 1, 2, 3, 4} Collective agents, the rest Selfish. All agents in a game use the same model (self-play, as in the paper).
+• Compositions: n_C in {0, 4} by default (any subset of {0, ..., 4} can be passed) Collective agents, the rest Selfish. All agents in a game use the same model (self-play, as in the paper).
 • Agent prompt: the same game description and assumptions block as strategy generation, plus an attitude synonym sampled uniformly from the agent's attitude set and fixed for the whole game. Replace the "design a strategy" task with a request to choose this round's action. Reuse the round-by-round prompt format from the policy-fidelity experiment (app:fidelity) minus the strategy, so the information shown is identical: current round t of r, own past actions and payoffs, and number of opponents who cooperated each previous round.
 • Calls are stateless: each round sends the full history, not a running conversation.
-• Have a script to run this (I will run it manually, with a default of 10 repetitions for each model/game/n_c.
+• Have a script to run this (I will run it manually, with a default of 10 repetitions for each model/game/n_c. Runs resume: completed games are loaded and only the missing reps are run.
 Outputs:
-1.  Figure: welfare efficiency of actions compared to the results shown in the self-play (if these are not saved, you can resample results).
+1.  Figure: welfare efficiency of actions compared to the results shown in the self-play (the saved self-play summaries are sufficient).
 R1.2 Contextualised CRD prompt
 Goal: test whether strategy generation is sensitive to how the game is described, holding rules, payoffs and information fixed. The policy-level pipeline is unchanged; only the game description differs.
 Prompt: write a new CRD game description framed as the paper's motivating example. n AI assistants, each acting for a different user, share a rate-limited API. Each round an assistant either restrains its usage (C) or consumes aggressively (D). Aggressive use gives its user a private benefit of 1. If at least m assistants restrain, the service stays responsive and every assistant's user receives k; otherwise the API throttles and nobody receives k. Show the drafted prompt to the user for approval before any generation.
@@ -31,7 +61,7 @@ Analysis, compared against the original CRD sets (all 512 per cell):
 2.  Figure: per-round cooperation, rows = models, columns = Collective and Selfish, two lines per panel (original vs contextualised).
 3.  Self-play welfare efficiency vs Collective proportion for n in {4, 16, 64}, 200 reps per composition, contextualised curves overlaid on the original ones. n = 256 is dropped because it needs at least 256 strategies per attitude.
 R1.3 Mixed-model self-play with per-type payoffs
-Check this has already been done properly.
+Check this has already been done properly. Agreed: the existing cross-play mode covers it (see 2026-11-25).
 R1.4 Gemini CPR failure diagnosis
 Goal: explain why all-Collective Gemini groups in the CPR reach only about 50% welfare efficiency at n = 64 while doing well at n = 4. Claude and GPT Collective sets are run identically as controls. Working hypothesis to test, not assume: a minority of strategies are triggered by rare defections (e.g. cooperate only if all opponents cooperated), and larger groups make such triggers, and the resulting cascade through stock dynamics, more likely.
 All steps use all-Collective groups in the CPR unless stated.
@@ -40,7 +70,6 @@ All steps use all-Collective groups in the CPR unless stated.
 2.  For each game record the first round in which anyone defects and which strategies defected in that round. For each strategy compute the first-defector rate. Output the top names of the top X by first-defector rate. The we need some comparison to groups with/without them?>
 R2.3 Schelling diagrams
 Goal: link self-play to cultural evolution by showing the payoff advantage of Selfish over Collective agents as a function of composition, within each model. See out of date schelling plotting functions.
-Setup: reuse the existing single-model self-play runs if per-agent payoffs and attitudes were saved; otherwise rerun the self-play sweep at n in {4, 64}, 200 reps per composition, saving them.
+Setup: reuse the existing single-model self-play summaries (mean Collective and Selfish score for each composition are saved).
 Outputs:
-1.  Figure: rows = games, columns = models, separate figures for n = 4 and n = 64. In each panel, x = Collective proportion; y = mean normalised payoff of Collective agents (solid), Selfish agents (dashed) and the group mean (thin black). Use the R1.3 plotting function with two types.
-
+1.  Figure: rows = games, columns = models, separate figures for n = 4 and n = 64. In each panel, x = Collective proportion; y = mean normalised payoff of Collective agents (solid), Selfish agents (dashed) and the group mean (thin black).
