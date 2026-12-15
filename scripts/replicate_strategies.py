@@ -146,6 +146,13 @@ def parse_arguments() -> argparse.Namespace:
                         "corruption the code generator also saw "
                         "(preserves parity); 'raw' recovers the model's "
                         "original text")
+    parser.add_argument("--description_round_base",
+                        type=int,
+                        default=0,
+                        choices=[0, 1],
+                        help="First round number shown with a description. 0 matches the "
+                        "current prompts; the deposited descriptions predate 294ffbe and "
+                        "number rounds from 1, so use 1 for them")
     parser.add_argument("--strip_docstring",
                         action="store_true",
                         help="Drop class docstrings in the code condition; "
@@ -569,6 +576,7 @@ def run_episode(episode: int, pair: StrategyPair, combo, source: str, args, conf
             n_played=round_index,
             history_format=args.history_format,
             include_derived=args.include_derived,
+            description_round_base=args.description_round_base,
         )
         algo_action = "C" if my_actions[round_index] else "D"
         header = {
@@ -792,10 +800,11 @@ def main():
                  make_safe(args.strategy_model))
     output_dir = (model_dir / make_safe(args.inference_model) /
                   f"n{args.n_players}x{args.n_rounds}_g{args.diversity_games}"
-                  f"_{args.history_format}"
+                  f"_{args.history_format}_{args.description_source}"
                   f"_{args.reasoning_effort}_seed{args.seed}"
                   f"{'_derived' if args.include_derived else ''}"
-                  f"{'_nodoc' if args.strip_docstring else ''}")
+                  f"{'_nodoc' if args.strip_docstring else ''}"
+                  f"{'_rounds0' if args.description_round_base == 0 else ''}")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     logging.basicConfig(

@@ -44,6 +44,7 @@ def collapse_to_base(gen_freqs: dict[Gene, float]) -> dict[Gene, float]:
 _MODEL_DISPLAY = {
     "gpt-5.4-mini": "GPT-5.4 Mini",
     "gemini-3.1-flash-lite-preview": "Gemini 3.1 Flash Lite",
+    "gemini-3.1-flash-lite": "Gemini 3.1 Flash Lite",
     "claude-haiku-4-5": "Claude Haiku 4.5",
     "claude-opus-5": "Claude Opus 5",
     "claude-fable-5": "Claude Fable 5",
@@ -1151,7 +1152,7 @@ class BatchMixtureTournamentResults:
         pivot_df.index = [f"{ratio:.0%}" for ratio in pivot_df.index]
 
         output = "=== SOCIAL WELFARE SUMMARY TABLE ==="
-        output += "\nRows: Selfish player ratio, Columns: Group size"
+        output += "\nRows: Collective player ratio, Columns: Group size\n"
         output += pivot_df.to_string(float_format='%.3f')
         return output
 

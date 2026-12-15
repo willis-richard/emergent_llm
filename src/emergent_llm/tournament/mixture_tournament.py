@@ -76,10 +76,13 @@ class MixtureTournament(BaseTournament):
         self.logger.info(f"Testing mixture: {mixture_key}")
 
         match_results: list[MatchResult] = []
+        # Private generator, seeded from OS entropy here (inside the worker), so
+        # strategies that reseed the global `random` cannot affect sampling.
+        rng = random.Random()
 
         for match_num in range(self.config.repetitions):
             # Create players for this match
-            match_players = self._create_match_players(mixture_key)
+            match_players = self._create_match_players(mixture_key, rng)
             match_id = f"mixture_{mixture_key}_match{match_num:04d}"
 
             # Run the match using base class method
@@ -88,18 +91,19 @@ class MixtureTournament(BaseTournament):
 
         return match_results
 
-    def _create_match_players(self, mixture_key: MixtureKey) -> list[LLMPlayer]:
+    def _create_match_players(self, mixture_key: MixtureKey,
+                              rng: random.Random) -> list[LLMPlayer]:
         """Create players for a single match by sampling from available strategies."""
         players = []
 
         # Sample collective players
         if mixture_key.n_collective > 0:
-            players.extend(random.sample(self.collective_players, mixture_key.n_collective))
+            players.extend(rng.sample(self.collective_players, mixture_key.n_collective))
 
         # Sample selfish players
         if mixture_key.n_selfish > 0:
-            players.extend(random.sample(self.selfish_players, mixture_key.n_selfish))
+            players.extend(rng.sample(self.selfish_players, mixture_key.n_selfish))
 
         # Shuffle to randomize positions
-        random.shuffle(players)
+        rng.shuffle(players)
         return players

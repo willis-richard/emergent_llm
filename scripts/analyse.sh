@@ -5,6 +5,7 @@ source "$(dirname "$0")/config.sh"
 
 python scripts/diversity.py \
         --strategies_dir "$STRATEGIES_DIR" \
+        --models "${MODELS[@]}" \
         --n_rounds 7 \
         --n_games 30 \
         --n_processes $N_PROCESSES \
@@ -13,7 +14,7 @@ python scripts/diversity.py \
 
 pids=()
 for pm in "${PROVIDER_MODELS[@]}"; do
-    read provider model <<< "$pm"
+    read provider model api_model <<< "$pm"
     for game in "${GAMES[@]}"; do
         # Enums cannot be pickled - parallelise across processes, not within the script
         pids=( $(for p in "${pids[@]}"; do kill -0 "$p" 2>/dev/null && echo "$p"; done) )
@@ -37,6 +38,7 @@ wait
 python scripts/plot_combined_social_welfare.py \
         --results_dir "$RESULTS_DIR/self_play" \
         --output_dir "$RESULTS_DIR/diagrams" \
+        --models "${MODELS[@]}" \
         --n_se 1.96
 
 # Cultural evolution: main results (beta=1, G=4) then Appendix C sensitivity.
@@ -65,6 +67,7 @@ for cfg in "${EVOLUTION_CONFIGS[@]}"; do
                    --n_runs 100 \
                    --n_processes $N_PROCESSES \
                    --strategies_dir "$STRATEGIES_DIR" \
+                   --models "${MODELS[@]}" \
                    --results_dir "$RESULTS_DIR/$subdir" \
                    --output_style summary
         done

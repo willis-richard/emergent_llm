@@ -47,7 +47,9 @@ class FairTournament(BaseTournament):
     def _run_repetition(self, repetition: int) -> list[MatchResult]:
         """Run a single repetition of the tournament."""
         shuffled_players = self.players.copy()
-        random.shuffle(shuffled_players)
+        # Private generator, seeded from OS entropy here (inside the worker), so
+        # strategies that reseed the global `random` cannot affect sampling.
+        random.Random().shuffle(shuffled_players)
 
         n_players = self.config.game_description.n_players
         matches_per_repetition = len(self.players) // n_players

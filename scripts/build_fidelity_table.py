@@ -1,7 +1,8 @@
 """Build the policy-fidelity LaTeX table from replicate_strategies.py output.
 
-Reads results/replication/{game}/{model}/{model}/{run}/results.csv for every
-(game, model) and writes one table: rows are model x condition, columns are
+Reads results/replication/{game}/{model}/{inference_model}/{run}/results.csv
+for every (game, model); inference_model differs from model for Gemini,
+whose retired -preview model generated the strategies and writes one table: rows are model x condition, columns are
 action match and trajectory match per game. Missing runs print as '--'.
 """
 import argparse
@@ -46,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results_dir", default="results")
     parser.add_argument("--run",
-                        default="n4x7_g30_jsonl_medium_seed0",
+                        default="n4x7_g30_jsonl_parsed_medium_seed0",
                         help="Run subdirectory written by replicate_strategies")
     parser.add_argument("--output",
                         default=None,
@@ -57,11 +58,14 @@ def main():
     stats = {}
     for game in GAMES:
         for model in MODELS:
-            path = root / game / model / model / args.run / "results.csv"
-            if path.exists():
-                stats[game, model] = summarise(path)
+            paths = sorted((root / game / model).glob(f"*/{args.run}/results.csv"))
+            if len(paths) == 1:
+                stats[game, model] = summarise(paths[0])
+            elif not paths:
+                print(f"missing: {root / game / model}/*/{args.run}/results.csv",
+                      file=sys.stderr)
             else:
-                print(f"missing: {path}", file=sys.stderr)
+                sys.exit(f"several inference models for {game} {model}: {paths}")
 
     for (game, model), by_source in stats.items():
         for source, (_, _, n) in by_source.items():

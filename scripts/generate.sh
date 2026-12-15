@@ -6,7 +6,9 @@ source "$(dirname "$0")/config.sh"
 
 for game in "${GAMES[@]}"; do
     for pm in "${PROVIDER_MODELS[@]}"; do
-        read provider model <<< "$pm"
+        read provider model api_model <<< "$pm"
+        # New strategies are named after the model actually called
+        model=${api_model:-$model}
         (
             python src/emergent_llm/generation/create_strategies.py \
                    --llm_provider "$provider" \
