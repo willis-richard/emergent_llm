@@ -41,6 +41,13 @@ python scripts/plot_combined_social_welfare.py \
         --models "${MODELS[@]}" \
         --n_se 1.96
 
+# Schelling diagrams (reviewer point R2.3), from the same self-play summaries
+python scripts/plot_schelling.py \
+        --results_dir "$RESULTS_DIR/self_play" \
+        --output_dir "$RESULTS_DIR/diagrams" \
+        --models "${MODELS[@]}" \
+        --group_sizes 4 64
+
 # Cultural evolution: main results (beta=1, G=4) then Appendix C sensitivity.
 # Format: "beta games_per_agent subdir"
 EVOLUTION_CONFIGS=(

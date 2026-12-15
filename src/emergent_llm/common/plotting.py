@@ -77,3 +77,41 @@ def setup(configuration: str) -> tuple[tuple[float, float], str, float]:
         })
 
     return FIGSIZE, FORMAT, SIZE
+
+
+def row_of_panels(configuration: str, n_panels: int):
+    """1 x n_panels figure sharing the y-axis, in one of two layouts.
+
+    royal_*: setup()'s size is the whole figure, and each figure is complete
+    (titles, legend, axis labels), as the paper needs separate (a), (b), (c).
+    beamer_*: setup()'s height is the axes height, so figures for different
+    games stack with aligned axes; call fit_axes_height() once plotted, and
+    only show the header on the first figure and the x label on the last.
+
+    Returns (fig, axes, format, stacked).
+    """
+    figsize, fmt, _ = setup(configuration)
+    stacked = configuration.startswith('beamer')
+    # Stacked: start tall enough that constrained layout doesn't collapse;
+    # fit_axes_height() shrinks it.
+    size = (figsize[0], figsize[1] + 1.5) if stacked else figsize
+    fig, axes = plt.subplots(1, n_panels, figsize=size, facecolor='white', sharey=True,
+                             squeeze=False)
+    # Gap between panels (fraction of figure width); gridspec wspace is
+    # ignored under constrained layout.
+    fig.get_layout_engine().set(wspace=0.02)
+    return fig, axes[0], fmt, stacked
+
+
+def fit_axes_height(fig, axes, axes_height: float) -> None:
+    """Resize the figure so the axes are axes_height inches tall.
+
+    Constrained-layout margins are fixed in inches, so adjusting the figure
+    height by the shortfall converges in one or two steps."""
+    for _ in range(10):
+        fig.canvas.draw()  # forces constrained layout to run
+        diff = axes_height - axes[0].get_position().height * fig.get_figheight()
+        if abs(diff) < 1e-3:
+            return
+        fig.set_figheight(fig.get_figheight() + diff)
+    print(f"Warning: axes height did not converge to {axes_height:.3f} in")

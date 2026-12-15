@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-15: R2.3 Schelling axis
+
+- R2.3 keeps the classic Schelling comparison used by the old create_schelling_diagram: x is the proportion of an agent's co-players who are Collective, comparing a Collective and a Selfish agent facing the same co-players, rather than agents in the same group. The group-mean line is dropped, because it has no single x on this axis.
+- The R2.3 y-axis is payoff on the welfare-efficiency scale of the paper's self-play figure, (payoff − min_player_welfare) / (max_player_welfare − min_player_welfare), so the games are comparable and all panels share one axis. It is labelled "Normalised payoff (%)", not "efficiency", because it is an individual's payoff and can exceed 100% (exploiters) or fall below 0% (the exploited). Captions must define the ends per game: in the PGG 0% is all-defect and 100% all-cooperate; in the CRD 0% is the threshold missed by one cooperator and 100% the threshold met exactly (all-defect is 14% at n=4 and 24% at n=64; all-cooperate is 71% and 75%).
+- Each reviewer-point commit includes a short summary for the user in docs/responses.md (why, what was done, details they would otherwise forget). It is a note for the user, not text for the reviewers.
+- Figures use the Royal Society settings by default (`--style royal`): every figure is complete (titles, legend, axis labels) at setup()'s whole-figure size of 5.31 x 1.5 in, as the paper needs separate (a), (b), (c) panels. `--style beamer` keeps the presentation layout, where setup()'s height is the axes height and figures stack with the header on the first game only. Both use row_of_panels()/fit_axes_height() in common/plotting.py.
+- The self-play figure has no markers: n = 4 and 16 show error bars, and n = 64 and 256 a shaded 95% band, instead of overlapping markers and error bars.
+- The Schelling figure is one figure per game, with n = 4 and n = 64 in the same panels (colour = group size, as in the self-play figure; solid = Collective, dashed = Selfish), and one y-range for all games and sizes. The y-axis is not floored at 0%, because exploited Collective agents fall below it.
+
 ## 2026-12-15: remaining decisions
 
 - Round numbering: the repo is correct going forwards. Everything new numbers rounds from 0. The deposited descriptions (rounds from 1) are used through an adapter, `replicate_strategies.py --description_round_base 1`, which replicate.sh passes. The deposited code strategies need no adapter.

@@ -9,6 +9,8 @@ from .gene import Gene
 from .history import GameHistory
 from .history import PlayerHistory
 from .player_id import PlayerId
+from .plotting import fit_axes_height
+from .plotting import row_of_panels
 from .plotting import setup
 
 __all__ = [

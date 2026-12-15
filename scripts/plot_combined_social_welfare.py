@@ -2,9 +2,11 @@
 into a 1xN figure with a shared y-axis. Loops over all games found under
 <results_dir>/<game>/<model>, producing one figure per game.
 
-The first game gets titles and legend, the last game gets the x-axis label.
-Every figure's axes are sized to the same height in inches (setup()'s height),
-so the figures can be stacked with only the decorations each actually needs."""
+--style royal (default, the paper): every figure is complete, with titles,
+legend and axis labels, so each can be a separate (a), (b), (c).
+--style beamer (slides): every figure's axes are sized to the same height, so
+the figures stack; the first game gets titles and legend, the last game the
+x-axis label."""
 
 import argparse
 from pathlib import Path
@@ -13,6 +15,8 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 from matplotlib.ticker import PercentFormatter
 
+from emergent_llm.common import fit_axes_height
+from emergent_llm.common import row_of_panels
 from emergent_llm.common import setup
 from emergent_llm.tournament.results import BatchMixtureTournamentResults
 from emergent_llm.tournament.results import plot_welfare_curves
@@ -34,6 +38,11 @@ def parse_arguments():
                         default=None,
                         help="Model order; defaults to alphabetical discovery")
     parser.add_argument("--output_dir", type=Path, default=Path("figures"))
+    parser.add_argument("--style",
+                        choices=["royal", "beamer"],
+                        default="royal",
+                        help="royal: a complete figure per game, for the paper's (a), (b), (c). "
+                        "beamer: figures sized to stack, header on the first game only")
     parser.add_argument("--n_se",
                         type=float,
                         default=1.96,
@@ -62,24 +71,14 @@ def discover_models(game_dir: Path) -> list[str]:
 def plot_combined(results_list: list[BatchMixtureTournamentResults],
                   game_name: str,
                   output_path: Path,
+                  style: str = "royal",
                   n_se: float = 1.96,
                   show_header: bool = True,
                   show_xlabel: bool = True) -> Path:
-    figsize, fmt, _ = setup('beamer_self_play')
-    axes_height = figsize[1]  # setup()'s height is the axes height here
-    n = len(results_list)
-    # Start tall enough that constrained layout doesn't collapse; the
-    # height is shrunk to fit below.
-    fig, axes = plt.subplots(1,
-                             n,
-                             figsize=(figsize[0], axes_height + 1.5),
-                             facecolor='white',
-                             sharey=True)
-    # Gap between panels (fraction of figure width); gridspec wspace is
-    # ignored under constrained layout. Tune to taste.
-    fig.get_layout_engine().set(wspace=0.02)
-    if n == 1:
-        axes = [axes]
+    configuration = f"{style}_self_play"
+    fig, axes, fmt, stacked = row_of_panels(configuration, len(results_list))
+    if not stacked:  # royal: every figure complete
+        show_header = show_xlabel = True
 
     handles, labels = None, None
     for ax, results in zip(axes, results_list):
@@ -92,10 +91,13 @@ def plot_combined(results_list: list[BatchMixtureTournamentResults],
 
         if handles is None:
             handles, labels = ax.get_legend_handles_labels()
+            # Plain lines (large n) are listed before error-bar series; order by n
+            order = sorted(range(len(labels)), key=lambda i: int(labels[i].split('=')[1]))
+            handles, labels = [handles[i] for i in order], [labels[i] for i in order]
 
     for ax in axes:
         ax.xaxis.set_major_locator(MultipleLocator(25))
-    axes[0].set_ylabel('Welfare\nefficiency (%)')
+    axes[0].set_ylabel('Welfare\nefficiency (%)' if stacked else 'Welfare efficiency (%)')
     axes[0].yaxis.set_major_locator(MultipleLocator(0.25))
     axes[0].yaxis.set_major_formatter(PercentFormatter(xmax=1))
     if show_xlabel:
@@ -113,17 +115,8 @@ def plot_combined(results_list: list[BatchMixtureTournamentResults],
                    borderpad=0,
                    borderaxespad=0.3)
 
-    # Constrained-layout margins are fixed in inches, so adjusting the figure
-    # height by the shortfall converges in one or two steps.
-    for _ in range(10):
-        fig.canvas.draw()  # forces constrained layout to run
-        current = axes[0].get_position().height * fig.get_figheight()
-        diff = axes_height - current
-        if abs(diff) < 1e-3:
-            break
-        fig.set_figheight(fig.get_figheight() + diff)
-    else:
-        print(f"  Warning: {game_name} axes height did not converge ({current:.3f} in)")
+    if stacked:
+        fit_axes_height(fig, axes, setup(configuration)[0][1])
 
     output_path = Path(output_path)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -165,6 +158,7 @@ def main():
         output_file = plot_combined(results_list,
                                     game,
                                     args.output_dir,
+                                    style=args.style,
                                     n_se=args.n_se,
                                     show_header=i == 0,
                                     show_xlabel=i == len(games) - 1)

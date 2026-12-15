@@ -19,8 +19,10 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
   decisions in docs/decisions.md.
 
 ## Scope of your role
-- Write the code only. I run the experiments and write the rebuttal text. Keep everything to
-  the minimum needed, because I have other academic priorities.
+- Write the code, and with each reviewer-point commit a short summary for me in
+  `docs/responses.md` (a few bullets: why, what was done, details I'd forget). It is
+  not text for the reviewers. I run the experiments and write the rebuttal. Keep everything to the minimum needed, because I
+  have other academic priorities.
 - There is no GPU server, whatever the devcontainer notes say. I adapted a container I use
   for new repos. Test code here at small scale (few reps, small n), then hand it over.
 - Never make paid API calls without asking. API keys are in /run/secrets; offline tests use
@@ -72,8 +74,9 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
 2. All fixes to the existing code: Fable exclusion, private random generators, current
    Gemini ID, fidelity table paths, description round-base option, delete `test_cpr.py`,
    a mislabelled table.
-3. One commit per reviewer point. Amend that point's commit (fixup + autosquash) rather
-   than adding more commits.
+3. One commit per reviewer point, including its short summary in `docs/responses.md`.
+   Amend that point's commit rather than adding more commits, but never rewrite a commit I
+   have said is merged; follow-up changes then go in the current point's commit.
 Keep changes simple: I review quickly, so only change what the revision needs.
 
 ## Next steps, in order (one commit per reviewer point)
