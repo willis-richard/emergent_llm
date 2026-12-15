@@ -80,8 +80,8 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
 Keep changes simple: I review quickly, so only change what the revision needs.
 
 ## Next steps, in order (one commit per reviewer point)
-1. R2.3: Schelling figure from the existing self-play summaries (n=4 and 64).
-2. R1.4: option to record small per-game, per-round aggregates (stock, cooperator count,
+1. Done (5e0c07b). R2.3: Schelling figure from the existing self-play summaries.
+2. Done (R1.4 commit). R1.4: option to record small per-game, per-round aggregates (stock, cooperator count,
    first defection round and the strategies that defected first), then the analysis:
    mean stock and cooperation trajectories with noise, welfare distribution, and
    first-defector rates. Step 3: `--exclude` a list of strategies from the pool; rerun

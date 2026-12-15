@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-15: R1.4 implementation
+
+- R1.4 is a standalone script (run_cpr_diagnosis.py) rather than an option on the tournament code: it reruns the all-Collective CPR composition with the same random draw of strategies as the self-play sampler and saves a small per-game record (stock and cooperators per round, welfare efficiency, first defection round and first defectors) under results/cpr_diagnosis/<variant>/. CommonPoolGame keeps a stock_history, the stock after each round (after regrowth), which the script reads directly: the start is known (capacity) and the last value is what is left at the end. Growth stays where it is in the game.
+- Step 3: the excluded strategies are the 5% (26 of 512) with the highest first-defector rate in the `all` runs at n = 64; the control excludes 26 at random. plot_cpr_diagnosis.py also tabulates welfare by how many of these strategies a group contains (a dose-response), which answers whether one in a group is enough.
+- The defection measures (first defection, first defectors, the reaction figure and the summary table) ignore the last round, because end-game defection is expected. Stock, cooperation trajectories and welfare include it.
+- No welfare-distribution (violin) figure: the tables tell the story more directly. Instead a "reaction" figure aligns games on their first early defection and shows how the share of the group defecting changes afterwards.
+
 ## 2026-12-15: R2.3 Schelling axis
 
 - R2.3 keeps the classic Schelling comparison used by the old create_schelling_diagram: x is the proportion of an agent's co-players who are Collective, comparing a Collective and a Selfish agent facing the same co-players, rather than agents in the same group. The group-mean line is dropped, because it has no single x on this axis.

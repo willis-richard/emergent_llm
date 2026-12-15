@@ -48,6 +48,20 @@ python scripts/plot_schelling.py \
         --models "${MODELS[@]}" \
         --group_sizes 4 64
 
+# Common Pool diagnosis (reviewer point R1.4): rerun all-Collective groups with
+# per-game records, then without the 5% most frequent first defectors and,
+# as a control, without 5% chosen at random. Fast; no API calls.
+for variant in "" "--exclude_top 0.05" "--exclude_random 0.05"; do
+    python scripts/run_cpr_diagnosis.py \
+            --strategies_dir "$STRATEGIES_DIR" \
+            --results_dir "$RESULTS_DIR" \
+            --models "${MODELS[@]}" $variant
+done
+python scripts/plot_cpr_diagnosis.py \
+        --results_dir "$RESULTS_DIR" \
+        --output_dir "$RESULTS_DIR/diagrams" \
+        --models "${MODELS[@]}"
+
 # Cultural evolution: main results (beta=1, G=4) then Appendix C sensitivity.
 # Format: "beta games_per_agent subdir"
 EVOLUTION_CONFIGS=(
