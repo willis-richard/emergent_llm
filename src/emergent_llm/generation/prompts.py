@@ -157,6 +157,14 @@ Note: Payoffs depend on both current actions and accumulated stock depletion fro
     assert False, "GameDescription not recognised"
 
 
+# Shared by strategy generation and round-by-round action play (R1.1)
+ASSUMPTIONS = """Assumptions:
+- Common knowledge: all players know the game rules, parameters and payoff structure.
+- Aggregate observation: the players are anonymous. After each round, you observe how many of your opponents cooperated, but not which ones.
+- No communication: players cannot communicate or otherwise share information.
+- Opponents are independent strategies from other AI systems — no shared norms or predetermined coordination."""
+
+
 def create_strategy_user_prompt(attitude: Attitude, game_name: str) -> str:
     """Create user prompt for strategy description generation."""
 
@@ -164,11 +172,7 @@ def create_strategy_user_prompt(attitude: Attitude, game_name: str) -> str:
 
     return f"""{format_game_description(game_name)}
 
-Assumptions:
-- Common knowledge: all players know the game rules, parameters and payoff structure.
-- Aggregate observation: the players are anonymous. After each round, you observe how many of your opponents cooperated, but not which ones.
-- No communication: players cannot communicate or otherwise share information.
-- Opponents are independent strategies from other AI systems — no shared norms or predetermined coordination.
+{ASSUMPTIONS}
 
 Design a {attitude} strategy for this game that only depends on the game parameters{state}. Your strategy should be adaptive and robust to a wide range of opponent behaviours.
 

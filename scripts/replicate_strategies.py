@@ -28,7 +28,6 @@ import ast
 from collections import Counter
 from dataclasses import dataclass
 import logging
-import os
 from pathlib import Path
 import pickle
 import random
@@ -36,11 +35,7 @@ import re
 import sys
 import time
 
-import anthropic
-from google import genai
 import numpy as np
-import ollama
-import openai
 import pandas as pd
 
 from emergent_llm.common import Gene
@@ -48,6 +43,7 @@ from emergent_llm.games import get_game_type
 from emergent_llm.games import STANDARD_GENERATORS
 from emergent_llm.generation import FixedCooperatorCount
 from emergent_llm.generation import StrategyRegistry
+from emergent_llm.generation.create_strategies import create_client
 from emergent_llm.generation.create_strategies import EFFORT_LEVELS
 from emergent_llm.generation.create_strategies import get_llm_response
 from emergent_llm.generation.create_strategies import LLMConfig
@@ -189,21 +185,6 @@ def parse_arguments() -> argparse.Namespace:
     # Fixed order so column layout and logs are stable.
     args.sources = [s for s in SOURCES if s in args.sources]
     return args
-
-
-def create_client(provider: str):
-    if provider == "openai":
-        return openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    if provider == "anthropic":
-        return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-    if provider == "ollama":
-        return ollama.Client(host=os.environ["OLLAMA_HOST"])
-    if provider == "openrouter":
-        return openai.OpenAI(base_url="https://openrouter.ai/api/v1",
-                             api_key=os.environ["OPENROUTER_API_KEY"])
-    if provider == "google":
-        return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    raise ValueError(f"Unknown provider {provider}")
 
 
 # =============================================================================

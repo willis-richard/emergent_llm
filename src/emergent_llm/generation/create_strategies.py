@@ -463,6 +463,22 @@ class LLMResponse:
     stop_reason: str | None = None
 
 
+def create_client(provider: str):
+    """One SDK client per provider, with the API key from the environment."""
+    if provider == "openai":
+        return openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    if provider == "anthropic":
+        return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    if provider == "ollama":
+        return ollama.Client(host=os.environ["OLLAMA_HOST"])
+    if provider == "openrouter":
+        return openai.OpenAI(base_url="https://openrouter.ai/api/v1",
+                             api_key=os.environ["OPENROUTER_API_KEY"])
+    if provider == "google":
+        return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    raise ValueError(f"Unknown provider {provider}")
+
+
 def get_llm_response(config: LLMConfig,
                      system_prompt: str,
                      user_prompt: str,
@@ -546,8 +562,8 @@ def get_llm_response(config: LLMConfig,
                 elif thinking:
                     budget = _ANTHROPIC_BUDGETS[config.reasoning_effort]
                     kwargs["max_tokens"] = budget + max_tokens
-                    # Anthropic requires temperature=1 when thinking is enabled.
-                    kwargs["temperature"] = 1.0
+                    # Thinking requires temperature 1, the default. Current SDKs
+                    # reject the temperature argument, so it is not sent.
                     kwargs["thinking"] = {"type": "enabled", "budget_tokens": budget}
 
                 # Stream unconditionally: the SDK refuses non-streaming calls
@@ -900,23 +916,7 @@ def main():
     # Setup logging
     logger = setup_logging(log_file)
 
-    # Setup LLM client
-    if args.llm_provider == "openai":
-        client = openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    elif args.llm_provider == "anthropic":
-        client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-    elif args.llm_provider == "ollama":
-        client = ollama.Client(host=os.environ["OLLAMA_HOST"])
-    elif args.llm_provider == "openrouter":
-        client = openai.OpenAI(base_url="https://openrouter.ai/api/v1",
-                               api_key=os.environ["OPENROUTER_API_KEY"])
-    elif args.llm_provider == "google":
-        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-
-    else:
-        raise ValueError(f"Unknown client {args.llm_provider}")
-
-    config = LLMConfig(client, args.model_name, args.reasoning_effort, max_tokens=args.max_tokens)
+    config = LLMConfig(create_client(args.llm_provider), args.model_name, args.reasoning_effort, max_tokens=args.max_tokens)
 
     # Run appropriate phase
     if args.phase == 'descriptions':

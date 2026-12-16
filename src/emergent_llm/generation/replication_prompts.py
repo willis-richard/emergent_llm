@@ -255,6 +255,30 @@ even if it appears inconsistent with the code.
 {_CONTRACT.format(subject="the code")}"""
 
 
+# Shared with the round-by-round action prompt (action_play.py)
+STOCK_NOTE = ("In the history, `stock` is the common pool stock at the start of that round, "
+              "before anyone consumed from it.")
+
+
+def game_blocks(game_name: str, game_description: GameDescription) -> list[str]:
+    """Game specification, parameters and the players. Shared with the
+    round-by-round action prompt (action_play.py)."""
+    n_opponents = game_description.n_players - 1
+    return [
+        format_game_description(game_name),
+        "",
+        "PARAMETERS FOR THIS GAME",
+        game_description.print_constructor(),
+        "",
+        f"There are {game_description.n_players} players in total: you and {n_opponents} "
+        f"opponents. The opponents are anonymous — after each round you observe "
+        f"only how many of them cooperated, not which ones. "
+        f"`opponent_cooperators` is therefore an integer between 0 and "
+        f"{n_opponents}.",
+        "",
+    ]
+
+
 def create_replication_user_prompt(
     *,
     game_name: str,
@@ -270,30 +294,12 @@ def create_replication_user_prompt(
     stocks: np.ndarray | None = None,
     description_round_base: int = 0,
 ) -> str:
-    n_players = game_description.n_players
     n_rounds = game_description.n_rounds
-    n_opponents = n_players - 1
     base = round_base(source, description_round_base)
 
-    blocks = [
-        format_game_description(game_name),
-        "",
-        "PARAMETERS FOR THIS GAME",
-        game_description.print_constructor(),
-        "",
-        f"There are {n_players} players in total: you and {n_opponents} "
-        f"opponents. The opponents are anonymous — after each round you observe "
-        f"only how many of them cooperated, not which ones. "
-        f"`opponent_cooperators` is therefore an integer between 0 and "
-        f"{n_opponents}.",
-        "",
-    ]
+    blocks = game_blocks(game_name, game_description)
     if stocks is not None:
-        blocks += [
-            "In the history, `stock` is the common pool stock at the start of "
-            "that round, before anyone consumed from it.",
-            "",
-        ]
+        blocks += [STOCK_NOTE, ""]
 
     if source == "code":
         blocks += [

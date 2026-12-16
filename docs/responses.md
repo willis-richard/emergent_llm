@@ -3,6 +3,44 @@
 One short entry per reviewer point: what we did, why, and the details to remember
 when writing the response.
 
+## R1.1: LLMs choosing actions directly, without a strategy
+
+- **Why:** Reviewer 1 asks whether LLMs deciding each round from the history (no
+  strategy step) behave like the code strategies, under the same information.
+- **What:** `run_action_play.py` (via `action_play.sh`): all three games, n = 4, 20
+  rounds, 0–4 Collective agents, 10 games each per model (3 for Haiku: it barely
+  varies and is the expensive one), same model for all
+  agents. Same game description and assumptions as strategy generation, same history
+  format as the fidelity experiment, rounds from 0, a fixed attitude synonym per agent.
+  `plot_action_play.py` puts the results on the n = 4 self-play curve, plus a table
+  of welfare efficiency and cooperation rates.
+- **Reacting, not deliberating:** agents reply with just the action, no visible
+  reasoning (internal reasoning at low effort, as for generation). The paper is about
+  settings where deliberating over every action isn't worth it.
+- **Prompt tweak, once:** the first Gemini all-Selfish game was all-D (code strategies:
+  87%). Added the strategy prompt's "adaptive and robust…" line and "you play all 20
+  rounds with the same 3 opponents"; nothing that asks for a strategy. Earlier games
+  moved to outputs/ (not used).
+- **Stateless on purpose:** each round the agent gets the full history (own actions
+  and payoffs, opponents' cooperation counts) and the same attitude synonym, but not its
+  earlier reasoning. Carrying the reasoning forward would let it form a plan in round 0,
+  an implicit strategy step, and the information would no longer match the policy
+  setting. Say this in one sentence in the rebuttal.
+- **Cost argument:** 4 x 20 = 80 calls per game, 12,000 per model for the full run
+  (3 games x 5 compositions x 10 games).
+  The paper's n = 256 self-play done this way would need 256 x 20 x 200 ≈ 1M calls per
+  composition, model and game, which is why the policy-level approach is needed.
+- **Welfare = cooperation in the PGG** (efficiency is linear in cooperators, all-D 0%,
+  all-C 100%), so reporting welfare covers the reviewer's "cooperation and welfare".
+- **Measure:** mean absolute gap between round-by-round and code welfare efficiency
+  (percentage points), per model and game and overall, at the end of
+  `action_play_table.txt`.
+- **Argument:** the ranking of models in each game is unchanged where the code
+  strategies separate them (PGG, CPR; the CRD strategies are within 2 points, a tie),
+  visible in the figures. Mean gap only as description ("within about 5–12 points").
+  Don't compare it with between-model gaps (not a test).
+- **Finding:** to fill in after the run (Haiku at 1 game per point so far; aim for 3).
+
 ## R1.4: why Gemini's Common Pool welfare collapses in large groups
 
 - **Why:** Reviewer 1 asks for stock and cooperation trajectories from actual play to

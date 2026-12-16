@@ -25,8 +25,9 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
   have other academic priorities.
 - There is no GPU server, whatever the devcontainer notes say. I adapted a container I use
   for new repos. Test code here at small scale (few reps, small n), then hand it over.
-- Never make paid API calls without asking. API keys are in /run/secrets; offline tests use
-  fake clients (patch `client.responses.create` / `client.models.generate_content` etc.).
+- Never make paid API calls without asking. Don't write fake-API tests: I test new API code
+  myself with one game or sample per model. Give me the commands. Use `--show_prompt`-style
+  options so prompts can be checked for free.
 - My commits may reach you via a local branch `incoming` that I push into this clone;
   fast-forward `claude` onto it.
 
@@ -81,15 +82,24 @@ Keep changes simple: I review quickly, so only change what the revision needs.
 
 ## Next steps, in order (one commit per reviewer point)
 1. Done (5e0c07b). R2.3: Schelling figure from the existing self-play summaries.
-2. Done (R1.4 commit). R1.4: option to record small per-game, per-round aggregates (stock, cooperator count,
+2. Done (04fa064). R1.4: option to record small per-game, per-round aggregates (stock, cooperator count,
    first defection round and the strategies that defected first), then the analysis:
    mean stock and cooperation trajectories with noise, welfare distribution, and
    first-defector rates. Step 3: `--exclude` a list of strategies from the pool; rerun
    all-Collective groups without the top X first defectors (default X = 5% of Collective
    strategies) and, as a control, without X random Collective strategies.
-3. R1.1: round-by-round action script (resumable, default n_C in {0, 4}, 10 reps).
+3. Done (R1.1 commit). R1.1: round-by-round action script (resumable; action_play.sh runs all
+   three games, n_C 0–4, 10 reps): run_action_play.py, plot_action_play.py, action_play.sh.
+- New prompts reuse the existing text and show only the differences (e.g. ASSUMPTIONS with
+  one `.replace`), so the diff between prompt variants is easy to read.
+- API clients: one `create_client(provider)` in generation/create_strategies.py.
 4. R1.2: `--framing api` option in create_strategies (used for both the description and
    code steps), selecting a shared-API CRD description written in the current conventions
    (rounds from 0). Show me the draft prompt before any generation. Then the comparison
    analysis, reading `strategies/`+`results/` and `strategies/api`+`results/api`.
+   To raise with me when we start R1.2 (not before): the paper's Δ (`compute_delta` in
+   diversity.py) is a standardised distance between fingerprint centroids, not a
+   cooperation-rate difference, so the framing Δ should probably use it too, to be on the
+   attitude Δ's scale (this would change the 2026-11-25 decision). If so, the likely route
+   is a `--compare_results_dir` option in diversity.py. diversity.py stays in scripts.
 5. R1.3: nothing required; an optional cross-play vs self-play welfare figure.
