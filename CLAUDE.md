@@ -54,7 +54,7 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
   are never recorded.
 - Fingerprints: `diversity.py --weighting history` (the default, "trajectory") is what the
   paper uses. It is dominated by the last rounds (round 7 carries 75% of the weight at
-  p=4, r=7). Keep it for R1.2 for consistency.
+  p=4, r=7).
 - The existing Schelling plots (`results.py` `create_schelling_diagram`) use `np.roll` and
   are misaligned at n=256, where only every 4th composition is run. Fine at n=4 and 64.
   New plots should match by composition, not by array position.
@@ -62,8 +62,7 @@ The paper is "Evaluating Collective Behaviour of Hundreds of LLM Agents". The re
   numpy's global generator was shared between workers, so runs were partly correlated (the
   spread between runs is understated). Whether to rerun is my decision.
 - Keep experiments apart by naming within the existing results layout. The exception is
-  R1.2, whose strategies and results live under their own roots (`-s strategies/api
-  -r results/api`). Beware of silent resumes: batch tournaments and the diversity cache load
+  R1.2, whose strategies and results live under their own roots (`strategies/assistants`, `results/assistants`). Beware of silent resumes: batch tournaments and the diversity cache load
   existing results keyed on game/model only, without checking the config.
 - The PGG fidelity runs had no discarded episodes; no tracking code is needed.
 - `make test` and `make lint` don't work: pytest, isort, yapf and mypy aren't in the env.
@@ -88,18 +87,12 @@ Keep changes simple: I review quickly, so only change what the revision needs.
    first-defector rates. Step 3: `--exclude` a list of strategies from the pool; rerun
    all-Collective groups without the top X first defectors (default X = 5% of Collective
    strategies) and, as a control, without X random Collective strategies.
-3. Done (R1.1 commit). R1.1: round-by-round action script (resumable; action_play.sh runs all
+3. Done (628151e). R1.1: round-by-round action script (resumable; action_play.sh runs all
    three games, n_C 0–4, 10 reps): run_action_play.py, plot_action_play.py, action_play.sh.
 - New prompts reuse the existing text and show only the differences (e.g. ASSUMPTIONS with
   one `.replace`), so the diff between prompt variants is easy to read.
 - API clients: one `create_client(provider)` in generation/create_strategies.py.
-4. R1.2: `--framing api` option in create_strategies (used for both the description and
-   code steps), selecting a shared-API CRD description written in the current conventions
-   (rounds from 0). Show me the draft prompt before any generation. Then the comparison
-   analysis, reading `strategies/`+`results/` and `strategies/api`+`results/api`.
-   To raise with me when we start R1.2 (not before): the paper's Δ (`compute_delta` in
-   diversity.py) is a standardised distance between fingerprint centroids, not a
-   cooperation-rate difference, so the framing Δ should probably use it too, to be on the
-   attitude Δ's scale (this would change the 2026-11-25 decision). If so, the likely route
-   is a `--compare_results_dir` option in diversity.py. diversity.py stays in scripts.
+4. Current. R1.2: `--framing assistants` in create_strategies (both steps; all three games written, runs start with the CRD)
+   and scripts/assistants.sh (generation, self-play at n = 4 and 64, plot_framing.py figure:
+   original vs assistants self-play). No fingerprints or Δ. See decisions.md 2026-12-18.
 5. R1.3: nothing required; an optional cross-play vs self-play welfare figure.

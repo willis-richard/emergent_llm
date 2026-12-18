@@ -3,12 +3,38 @@
 One short entry per reviewer point: what we did, why, and the details to remember
 when writing the response.
 
+## R1.2: robustness to how the game is described
+
+- **Why:** Reviewer 1 asks whether results hold with "paraphrased or contextualised"
+  descriptions, keeping rules, payoffs and information unchanged.
+- **What:** the CRD described as AI assistants acting for different users, reporting
+  scam campaigns on a shared platform, which removes a campaign only if at least m
+  assistants report it. New strategies, 128 per model and attitude, then self-play at
+  n = 4 and 64, overlaid on the original self-play (`plot_framing.py`, via
+  `assistants.sh`). Shows welfare, model ranking and the group-size trend, as the
+  reviewer lists. No fingerprints.
+- **Other games** (written, not run unless wanted): PGG = contributing to federated
+  training of a shared model; CPR = gathering data from a shared website whose capacity
+  recovers. Run with `bash scripts/assistants.sh public_goods common_pool`.
+- **Contextualised, not paraphrased:** paraphrasing mostly tests wording, which the
+  attitude synonyms already vary. Models may still recognise the game from its
+  structure; that is fine, since the question is whether results change.
+- **What changed in the prompt:** no game name, "assistants" for players and opponents,
+  "report"/"ignore" for C/D (mapped back to C/D only in the code prompt), payoffs from
+  the agent's own point of view (no index). The maths, examples and information are
+  unchanged. No communication is spelled out ("so they cannot make agreements such as
+  rotas").
+- **Rotas:** a first scenario (reviewing a shared library's releases) made GPT and Gemini
+  invent rotas by a self-assigned index, which the original prompt never produced. If
+  any still appear, count and report them.
+- **Finding:** to fill in after the run.
+
 ## R1.1: LLMs choosing actions directly, without a strategy
 
 - **Why:** Reviewer 1 asks whether LLMs deciding each round from the history (no
   strategy step) behave like the code strategies, under the same information.
 - **What:** `run_action_play.py` (via `action_play.sh`): all three games, n = 4, 20
-  rounds, 0–4 Collective agents, 10 games each per model (3 for Haiku: it barely
+  rounds, 0–4 Collective agents, 10 games each per model (5 for Haiku: it barely
   varies and is the expensive one), same model for all
   agents. Same game description and assumptions as strategy generation, same history
   format as the fidelity experiment, rounds from 0, a fixed attitude synonym per agent.
@@ -39,7 +65,7 @@ when writing the response.
   strategies separate them (PGG, CPR; the CRD strategies are within 2 points, a tie),
   visible in the figures. Mean gap only as description ("within about 5–12 points").
   Don't compare it with between-model gaps (not a test).
-- **Finding:** to fill in after the run (Haiku at 1 game per point so far; aim for 3).
+- **Finding:** to fill in after the run (Haiku: aim for 5 games per point).
 
 ## R1.4: why Gemini's Common Pool welfare collapses in large groups
 
@@ -82,3 +108,11 @@ when writing the response.
   evolution ordering CPR > PGG > CRD.
 - **Caveat:** the diagrams are single-model self-play; the evolving population mixes
   the models.
+
+## R1.3: mixing models in a group
+
+- **What:** the existing cross-play run (the three models' strategies pooled equally,
+  `results/cross_play`), plotted as one figure with a panel per game:
+  `plot_combined_social_welfare.py --results_dir results/cross_play --panels games`.
+- **Appendix of the revision only**, not the final paper: an equal pool of three models
+  does not show robustness to arbitrary mixtures, and the paper shouldn't claim it.

@@ -4,13 +4,13 @@
 # the missing games.
 #
 # Usage: scripts/action_play.sh [-r results_dir] [reps]   (default 10 reps)
-# Claude gets HAIKU_REPS (3): its play barely varies between games, and it is by
+# Claude gets HAIKU_REPS (5): its play barely varies between games, and it is by
 # far the most expensive model.
 set -e
 source "$(dirname "$0")/config.sh"
 shift $((OPTIND - 1))
 REPS=${1:-10}
-HAIKU_REPS=3
+HAIKU_REPS=5
 
 for game in "${GAMES[@]}"; do
     pids=()

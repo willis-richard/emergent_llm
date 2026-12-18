@@ -63,16 +63,18 @@ python scripts/plot_cpr_diagnosis.py \
         --models "${MODELS[@]}"
 
 # Cultural evolution: main results (beta=1, G=4) then Appendix C sensitivity.
-# Format: "beta games_per_agent subdir"
+# Format: "beta games_per_agent". Results go in
+# $RESULTS_DIR/cultural_evolution/<game>/<one folder per configuration>, and
+# completed runs found there are loaded, not rerun.
 EVOLUTION_CONFIGS=(
-    "1 4 evolution_main"
-    "1 16 evolution_G16"
-    "0.25 4 evolution_beta0.25"
-    "4 4 evolution_beta4"
+    "1 4"
+    "1 16"
+    "0.25 4"
+    "4 4"
 )
 
 for cfg in "${EVOLUTION_CONFIGS[@]}"; do
-    read beta g subdir <<< "$cfg"
+    read beta g <<< "$cfg"
     for game in "${GAMES[@]}"; do
         for n_players in "${EVOLUTION_PLAYERS[@]}"; do
             python scripts/run_cultural_evolution.py \
@@ -89,7 +91,7 @@ for cfg in "${EVOLUTION_CONFIGS[@]}"; do
                    --n_processes $N_PROCESSES \
                    --strategies_dir "$STRATEGIES_DIR" \
                    --models "${MODELS[@]}" \
-                   --results_dir "$RESULTS_DIR/$subdir" \
+                   --results_dir "$RESULTS_DIR" \
                    --output_style summary
         done
     done

@@ -20,6 +20,7 @@ Tables (printed, and saved as cpr_tables.txt):
   - mean welfare efficiency per variant (all / no_top / no_random), if run
   - if no_top was run: mean welfare efficiency of the `all` games by how many of
     the excluded (most frequent first defector) strategies each group contained
+The variant table is also written in LaTeX, cpr_variants.tex.
 """
 import argparse
 import gzip
@@ -222,6 +223,42 @@ def tables(df: pd.DataFrame, excluded: dict, models, rate_group_size: int, top: 
     return "\n".join(out) + "\n"
 
 
+VARIANT_LABELS = {"all": "All strategies", "no_top": "Top 5\\% removed",
+                  "no_random": "Random 5\\% removed"}
+
+
+def latex_variants(df: pd.DataFrame, models) -> str:
+    """Mean welfare efficiency (standard error) per model, variant and group size,
+    in the style of the other generated tables."""
+    variants = sorted(df.variant.unique(), key=lambda v: list(VARIANT_LABELS).index(
+        next((k for k in VARIANT_LABELS if v.startswith(k)), "all")))
+    sizes = sorted(df.n.unique())
+    lines = [
+        r"\begin{table}[t]",
+        r"\caption{Mean welfare efficiency of all-Collective Common Pool Resource groups, "
+        r"with all strategies, without the 5\% most frequent first defectors, and without "
+        r"5\% chosen at random.}",
+        r"\centering",
+        r"\begin{tabular}{ll|" + "c" * len(sizes) + "}",
+        r"\toprule",
+        r"Model & Strategies & \multicolumn{" + str(len(sizes)) + r"}{c}{Group size} \\",
+        r" & & " + " & ".join(str(n) for n in sizes) + r" \\",
+    ]
+    for model in models:
+        lines.append(r"\midrule")
+        for i, variant in enumerate(variants):
+            cells = []
+            for n in sizes:
+                e = df[(df.model == model) & (df.variant == variant) & (df.n == n)].efficiency
+                cells.append(f"{100 * e.mean():.0f}({100 * e.sem():.0f})\\%" if len(e) else "")
+            label = next(v for k, v in VARIANT_LABELS.items() if variant.startswith(k))
+            first = (r"\multirow{" + str(len(variants)) + "}{*}{" + pretty_model(model) + "}"
+                     if i == 0 else "")
+            lines.append(f"{first} & {label} & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\label{table:cpr_variants}", r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     args = parse_arguments()
     df, excluded = load(args.results_dir)
@@ -236,6 +273,8 @@ def main():
     text = tables(df, excluded, args.models, args.rate_group_size, args.top)
     print(text)
     (args.output_dir / "cpr_tables.txt").write_text(text)
+    if df.variant.nunique() > 1:
+        (args.output_dir / "cpr_variants.tex").write_text(latex_variants(df, args.models))
 
 
 if __name__ == "__main__":

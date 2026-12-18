@@ -43,6 +43,12 @@ def parse_arguments():
                         default="royal",
                         help="royal: a complete figure per game, for the paper's (a), (b), (c). "
                         "beamer: figures sized to stack, header on the first game only")
+    parser.add_argument("--panels",
+                        choices=["models", "games"],
+                        default="models",
+                        help="models: one figure per game, a panel per model (self-play). "
+                        "games: one figure, a panel per game, for a results dir holding a "
+                        "single (e.g. pooled cross-play) model")
     parser.add_argument("--n_se",
                         type=float,
                         default=1.96,
@@ -74,20 +80,21 @@ def plot_combined(results_list: list[BatchMixtureTournamentResults],
                   style: str = "royal",
                   n_se: float = 1.96,
                   show_header: bool = True,
-                  show_xlabel: bool = True) -> Path:
+                  show_xlabel: bool = True,
+                  titles: list[str] | None = None) -> Path:
     configuration = f"{style}_self_play"
     fig, axes, fmt, stacked = row_of_panels(configuration, len(results_list))
     if not stacked:  # royal: every figure complete
         show_header = show_xlabel = True
 
     handles, labels = None, None
-    for ax, results in zip(axes, results_list):
+    for i, (ax, results) in enumerate(zip(axes, results_list)):
         plot_welfare_curves(ax, results, n_se=n_se)
 
         ax.set_xlim(0, 100)
         ax.set_ylim(0, 1)
         if show_header:
-            ax.set_title(pretty_model(results.config.model_name))
+            ax.set_title(titles[i] if titles else pretty_model(results.config.model_name))
 
         if handles is None:
             handles, labels = ax.get_legend_handles_labels()
@@ -126,6 +133,34 @@ def plot_combined(results_list: list[BatchMixtureTournamentResults],
     return output_file
 
 
+GAME_TITLES = {
+    "public_goods": "Public Goods Game",
+    "collective_risk": "Collective Risk Dilemma",
+    "common_pool": "Common Pool Resource",
+}
+
+
+def plot_by_game(args, games: list[str]):
+    """One figure with a panel per game, for a single model (e.g. pooled cross-play)."""
+    results_list, titles = [], []
+    for game in games:
+        models = args.models or discover_models(args.results_dir / game)
+        if len(models) != 1:
+            raise ValueError(f"--panels games needs one model per game, found {models} "
+                             f"under {args.results_dir / game}")
+        results_list.append(
+            BatchMixtureTournamentResults.load(find_results_dir(args.results_dir / game /
+                                                                models[0])))
+        titles.append(GAME_TITLES.get(game, game))
+    output_file = plot_combined(results_list,
+                                "by_game",
+                                args.output_dir,
+                                style=args.style,
+                                n_se=args.n_se,
+                                titles=titles)
+    print(f"Saved {output_file}")
+
+
 def main():
     args = parse_arguments()
 
@@ -133,6 +168,14 @@ def main():
         games = args.games
     else:
         games = sorted(d.name for d in args.results_dir.iterdir() if d.is_dir())
+
+    if args.panels == "games":
+        plot_by_game(args, games)
+        return
+
+    if args.panels == "games":
+        plot_by_game(args, games)
+        return
 
     for i, game in enumerate(games):
         game_dir = args.results_dir / game
