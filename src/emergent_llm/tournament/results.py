@@ -44,6 +44,7 @@ def collapse_to_base(gen_freqs: dict[Gene, float]) -> dict[Gene, float]:
 _MODEL_DISPLAY = {
     "gpt-5.4-mini": "GPT-5.4 Mini",
     "gemini-3.1-flash-lite-preview": "Gemini 3.1 Flash Lite",
+    "gemini-3.1-flash-lite": "Gemini 3.1 Flash Lite",
     "claude-haiku-4-5": "Claude Haiku 4.5",
     "claude-opus-5": "Claude Opus 5",
     "claude-fable-5": "Claude Fable 5",
@@ -75,8 +76,9 @@ def pretty_gene(name: str) -> str:
 def plot_welfare_curves(ax, results: 'BatchMixtureTournamentResults', n_se: float = 1.96) -> None:
     """Draw welfare-efficiency curves for every group size onto `ax`.
 
-    Error bars are +/- n_se standard errors of the mean. Smaller group sizes
-    are drawn on top.
+    Errors are +/- n_se standard errors of the mean: error bars where there are
+    few compositions (n <= 16), a shaded band where there are many. Smaller
+    group sizes are drawn on top.
     """
     group_sizes = sorted(results.mixture_results.keys())
 
@@ -89,18 +91,31 @@ def plot_welfare_curves(ax, results: 'BatchMixtureTournamentResults', n_se: floa
                                          group_size].sort_values('collective_ratio')
 
         x = group_data['collective_ratio'] * 100
+        zorder = 2 + len(group_sizes) - rank  # smaller n on top
         efficiency = (group_data['mean_player_welfare'] - min_w) / w_range
         half = n_se * group_data['sem_player_welfare'] / w_range
 
-        ax.errorbar(x,
-                    efficiency,
-                    yerr=half,
-                    label=f'n={group_size}',
-                    lw=0.75,
-                    marker='o',
-                    capsize=1.5,
-                    elinewidth=0.8,
-                    capthick=0.7)  # , zorder=len(group_sizes) - rank)
+        if len(x) <= 17:
+            ax.errorbar(x,
+                        efficiency,
+                        yerr=half,
+                        label=f'n={group_size}',
+                        lw=0.75,
+                        capsize=1,
+                        elinewidth=0.8,
+                        capthick=0.7,
+                        zorder=zorder)
+        else:
+            # Many compositions: markers and error bars would pile up, so draw
+            # the line with a shaded band of the same width instead.
+            line, = ax.plot(x, efficiency, label=f'n={group_size}', lw=0.75, zorder=zorder)
+            ax.fill_between(x,
+                            efficiency - half,
+                            efficiency + half,
+                            color=line.get_color(),
+                            alpha=0.3,
+                            lw=0,
+                            zorder=zorder)
 
 
 def _load_json(filepath: Path) -> dict:
@@ -1151,7 +1166,7 @@ class BatchMixtureTournamentResults:
         pivot_df.index = [f"{ratio:.0%}" for ratio in pivot_df.index]
 
         output = "=== SOCIAL WELFARE SUMMARY TABLE ==="
-        output += "\nRows: Selfish player ratio, Columns: Group size"
+        output += "\nRows: Collective player ratio, Columns: Group size\n"
         output += pivot_df.to_string(float_format='%.3f')
         return output
 

@@ -27,6 +27,8 @@ from emergent_llm.common import GameDescription
 from emergent_llm.games import get_game_type
 from emergent_llm.generation.prompts import create_code_user_prompt
 from emergent_llm.generation.prompts import create_strategy_user_prompt
+from emergent_llm.generation.prompts import ASSISTANT_DESCRIPTIONS
+from emergent_llm.generation.prompts import FRAMINGS
 from emergent_llm.generation.prompts import HEADER_IMPORTS
 from emergent_llm.generation.test_strategies import test_strategy_class
 from emergent_llm.players import BaseStrategy
@@ -214,7 +216,8 @@ def get_missing_implementations(
 def generate_strategy_description(config: LLMConfig,
                                   attitude: Attitude,
                                   game_name: str,
-                                  logger: logging.Logger | None = None) -> str:
+                                  logger: logging.Logger | None = None,
+                                  framing: str = "original") -> str:
     """Generate natural language strategy description."""
     system_prompt = """You are an AI assistant with expertise in strategic thinking.
 
@@ -227,7 +230,7 @@ Do not:
 - Hedge with caveats about tournament conditions or opponent uncertainty
 
 Use natural language with optional pseudocode. Be precise about decision rules and edge cases."""
-    user_prompt = create_strategy_user_prompt(attitude, game_name)
+    user_prompt = create_strategy_user_prompt(attitude, game_name, framing)
 
     if logger:
         logger.info(f"Generating {attitude.value} strategy description")
@@ -245,10 +248,11 @@ Use natural language with optional pseudocode. Be precise about decision rules a
 def generate_strategy_code(config: LLMConfig,
                            strategy_description: str,
                            game_name: str,
-                           logger: logging.Logger = None) -> str:
+                           logger: logging.Logger = None,
+                           framing: str = "original") -> str:
     """Generate Python code from strategy description."""
     system_prompt = "You are an expert Python programmer implementing game theory strategies."
-    user_prompt = create_code_user_prompt(strategy_description, game_name)
+    user_prompt = create_code_user_prompt(strategy_description, game_name, framing)
 
     if logger:
         logger.info("Generating strategy code")
@@ -463,6 +467,22 @@ class LLMResponse:
     stop_reason: str | None = None
 
 
+def create_client(provider: str):
+    """One SDK client per provider, with the API key from the environment."""
+    if provider == "openai":
+        return openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    if provider == "anthropic":
+        return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    if provider == "ollama":
+        return ollama.Client(host=os.environ["OLLAMA_HOST"])
+    if provider == "openrouter":
+        return openai.OpenAI(base_url="https://openrouter.ai/api/v1",
+                             api_key=os.environ["OPENROUTER_API_KEY"])
+    if provider == "google":
+        return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    raise ValueError(f"Unknown provider {provider}")
+
+
 def get_llm_response(config: LLMConfig,
                      system_prompt: str,
                      user_prompt: str,
@@ -546,8 +566,8 @@ def get_llm_response(config: LLMConfig,
                 elif thinking:
                     budget = _ANTHROPIC_BUDGETS[config.reasoning_effort]
                     kwargs["max_tokens"] = budget + max_tokens
-                    # Anthropic requires temperature=1 when thinking is enabled.
-                    kwargs["temperature"] = 1.0
+                    # Thinking requires temperature 1, the default. Current SDKs
+                    # reject the temperature argument, so it is not sent.
                     kwargs["thinking"] = {"type": "enabled", "budget_tokens": budget}
 
                 # Stream unconditionally: the SDK refuses non-streaming calls
@@ -655,8 +675,13 @@ def write_strategy_class(description: str, code: str, attitude: Attitude, n: int
     return ast.unparse(tree)
 
 
-def generate_descriptions(config: LLMConfig, game_name: str, attitudes: list[Attitude],
-                          n_per_attitude: int, description_file: Path, logger: logging.Logger):
+def generate_descriptions(config: LLMConfig,
+                          game_name: str,
+                          attitudes: list[Attitude],
+                          n_per_attitude: int,
+                          description_file: Path,
+                          logger: logging.Logger,
+                          framing: str = "original"):
     """Phase 1: Generate strategy descriptions."""
 
     # Check existing descriptions
@@ -679,6 +704,7 @@ Generated with:
 - Provider: {config.client.__class__.__name__}
 - Model: {config.model_name}
 - Effort: {config.reasoning_effort}
+- Framing: {framing}
 """
 
 '''
@@ -692,7 +718,7 @@ Generated with:
     for attitude, n in missing:
         try:
             print(f"Generating {attitude.name}_{n} description...")
-            description = generate_strategy_description(config, attitude, game_name, logger)
+            description = generate_strategy_description(config, attitude, game_name, logger, framing)
             write_description_to_file(description_file, attitude, n, description)
             print(f"✓ Generated description for {attitude.name}_{n}")
             logger.info(f"Successfully generated description for {attitude.name}_{n}")
@@ -710,7 +736,8 @@ def generate_implementations(config: LLMConfig,
                              description_file: Path,
                              strategy_file: Path,
                              logger: logging.Logger,
-                             max_retries: int = 3):
+                             max_retries: int = 3,
+                             framing: str = "original"):
     """Phase 2: Generate code implementations from descriptions."""
 
     # Read existing descriptions
@@ -743,6 +770,7 @@ Generated with:
 - Model: {config.model_name}
 - Effort: {config.reasoning_effort}
 - Game: {game_name}
+- Framing: {framing}
 """
 
 {HEADER_IMPORTS}
@@ -767,7 +795,7 @@ Generated with:
                 attitude = Attitude[attitude_name]
 
                 strategy_class = create_single_strategy_implementation(
-                    config, attitude, n, description, game_name, logger, max_retries)
+                    config, attitude, n, description, game_name, logger, max_retries, framing)
                 f.write("\n\n" + strategy_class)
                 f.flush()  # Save progress
                 print(f"✓ Implemented {attitude_name}_{n}")
@@ -787,7 +815,8 @@ def create_single_strategy_implementation(config: LLMConfig,
                                           description: str,
                                           game_name: str,
                                           logger: logging.Logger,
-                                          max_retries: int = 3) -> str:
+                                          max_retries: int = 3,
+                                          framing: str = "original") -> str:
     """Create a single strategy implementation from description."""
     # Code generation with retry logic
     for attempt in range(max_retries):
@@ -795,7 +824,7 @@ def create_single_strategy_implementation(config: LLMConfig,
             print(f"  Coding attempt {attempt + 1}...")
 
             # Generate code implementation
-            code = generate_strategy_code(config, description, game_name, logger)
+            code = generate_strategy_code(config, description, game_name, logger, framing)
 
             # Create complete class
             class_code = write_strategy_class(description, code, attitude, n)
@@ -841,6 +870,15 @@ def parse_arguments() -> argparse.Namespace:
                         choices=["public_goods", "collective_risk", "common_pool"],
                         required=True)
     parser.add_argument("--strategies_dir", type=str, default="strategies")
+    parser.add_argument("--framing",
+                        choices=FRAMINGS,
+                        default="original",
+                        help="How the game is described (R1.2): original, or as AI "
+                        "assistants acting for different users. Use a separate "
+                        "--strategies_dir for each framing.")
+    parser.add_argument("--show_prompt",
+                        action="store_true",
+                        help="Print the description and code prompts and exit (no API calls)")
     parser.add_argument(
         "--full_attitudes",
         action="store_true",
@@ -884,6 +922,13 @@ def main():
     """Main function."""
     args = parse_arguments()
     selected_attitudes = list(Attitude) if args.full_attitudes else Attitude.base_attitudes()
+    if args.framing == "assistants" and args.game_name not in ASSISTANT_DESCRIPTIONS:
+        raise SystemExit(f"No assistants framing written for {args.game_name} yet")
+    if args.show_prompt:
+        print(create_strategy_user_prompt(selected_attitudes[0], args.game_name, args.framing))
+        print("\n" + "=" * 70 + "\n")
+        print(create_code_user_prompt("<strategy description>", args.game_name, args.framing))
+        return
 
     # Create output directory structure
     strategies_dir = Path(args.strategies_dir) / args.game_name
@@ -900,31 +945,15 @@ def main():
     # Setup logging
     logger = setup_logging(log_file)
 
-    # Setup LLM client
-    if args.llm_provider == "openai":
-        client = openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    elif args.llm_provider == "anthropic":
-        client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-    elif args.llm_provider == "ollama":
-        client = ollama.Client(host=os.environ["OLLAMA_HOST"])
-    elif args.llm_provider == "openrouter":
-        client = openai.OpenAI(base_url="https://openrouter.ai/api/v1",
-                               api_key=os.environ["OPENROUTER_API_KEY"])
-    elif args.llm_provider == "google":
-        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-
-    else:
-        raise ValueError(f"Unknown client {args.llm_provider}")
-
-    config = LLMConfig(client, args.model_name, args.reasoning_effort, max_tokens=args.max_tokens)
+    config = LLMConfig(create_client(args.llm_provider), args.model_name, args.reasoning_effort, max_tokens=args.max_tokens)
 
     # Run appropriate phase
     if args.phase == 'descriptions':
         generate_descriptions(config, args.game_name, selected_attitudes, args.n, description_file,
-                              logger)
+                              logger, args.framing)
     elif args.phase == 'implementations':
         generate_implementations(config, args.game_name, description_file, strategy_file, logger,
-                                 args.max_retries)
+                                 args.max_retries, args.framing)
 
     logger.info(f"Phase {args.phase} completed")
 

@@ -110,7 +110,7 @@ class StrategyRegistry:
 
         return collective, selfish
 
-    def sample_spec(self, gene: Gene) -> StrategySpec:
+    def sample_spec(self, gene: Gene, rng: random.Random | None = None) -> StrategySpec:
         """
         Sample a random StrategySpec for the given gene.
 
@@ -125,7 +125,7 @@ class StrategyRegistry:
         if not specs:
             raise KeyError(f"Empty strategy list for gene {gene}")
 
-        return random.choice(specs)
+        return (rng or random).choice(specs)
 
     def get_all_specs(self, gene: Gene) -> list[StrategySpec]:
         """Get all StrategySpecs for a given gene."""

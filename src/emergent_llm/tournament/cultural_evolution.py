@@ -49,6 +49,11 @@ class CulturalEvolution:
         self.reset()
 
     def reset(self):
+        # Private generators seeded from OS entropy: independent across
+        # multiprocessing workers (numpy's global state is not reseeded on
+        # fork) and immune to strategies that reseed the global `random`.
+        self.rng = random.Random()
+        self.np_rng = np.random.default_rng()
         self.generation = 0
         self.gene_frequencies: list[dict[Gene, float]] = []
         self.generation_results: list = []
@@ -61,9 +66,9 @@ class CulturalEvolution:
 
         per_gene = math.ceil(self.config.population_size / len(genes))
         self.population: list[StrategySpec] = [
-            self.registry.sample_spec(gene) for gene in genes for _ in range(per_gene)
+            self.registry.sample_spec(gene, self.rng) for gene in genes for _ in range(per_gene)
         ]
-        random.shuffle(self.population)
+        self.rng.shuffle(self.population)
         self.population = self.population[:self.config.population_size]
 
         self.logger.info(
@@ -158,7 +163,7 @@ class CulturalEvolution:
         # 4. Strategy refresh + retention bookkeeping
         changed = imitated | mutated
         new_population = [
-            self.registry.sample_spec(new_genes[i]) if changed[i] else spec
+            self.registry.sample_spec(new_genes[i], self.rng) if changed[i] else spec
             for i, spec in enumerate(self.population)
         ]
         retention = Counter((spec.gene, spec.strategy_class.__name__)
@@ -175,10 +180,10 @@ class CulturalEvolution:
     def _imitate(self, fitnesses: np.ndarray) -> tuple[list[Gene], np.ndarray]:
         """Fermi pairwise-comparison rule (Traulsen, Nowak, Pacheco, 2006)."""
         n = len(fitnesses)
-        partners = (np.arange(n) + np.random.randint(1, n, size=n)) % n
+        partners = (np.arange(n) + self.np_rng.integers(1, n, size=n)) % n
         deltas = fitnesses[partners] - fitnesses
         probs = 1.0 / (1.0 + np.exp(-self.config.beta * deltas))
-        copy_decision = np.random.random(n) < probs
+        copy_decision = self.np_rng.random(n) < probs
 
         current_genes = [spec.gene for spec in self.population]
         new_genes: list[Gene] = []
@@ -208,13 +213,13 @@ class CulturalEvolution:
             new_model = gene.model
             new_attitude = gene.attitude
 
-            if len(models) > 1 and random.random() < mu:
-                new_model = random.choice([m for m in models if m != gene.model])
+            if len(models) > 1 and self.rng.random() < mu:
+                new_model = self.rng.choice([m for m in models if m != gene.model])
                 mutated[i] = True
 
-            if random.random() < mu:
+            if self.rng.random() < mu:
                 other_base = gene.attitude.to_base_attitude().flip()
-                new_attitude = random.choice(self._attitudes_by_base[other_base])
+                new_attitude = self.rng.choice(self._attitudes_by_base[other_base])
                 mutated[i] = True
 
             new_genes[i] = Gene(new_model, new_attitude)

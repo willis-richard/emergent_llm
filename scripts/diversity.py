@@ -33,7 +33,7 @@ from emergent_llm.players import LLMPlayer
 from emergent_llm.players import SimplePlayer
 from emergent_llm.tournament import pretty_model
 
-FIGSIZE, FORMAT, _ = setup('beamer_pca')
+FIGSIZE, FORMAT, _ = setup('royal_pca')
 
 GAME_MAPPING = {
     'public_goods': 'Public Goods Game',
@@ -883,7 +883,7 @@ def plot_per_round_cooperation(df_rounds: pd.DataFrame, games: list[str], n_roun
     linestyles = {Attitude.COLLECTIVE: '-', Attitude.SELFISH: '--'}
 
     # NOTE: resets global rcParams; call after the PCA plot.
-    figsize, _, _ = setup('beamer_cooperation')
+    figsize, _, _ = setup('royal_cooperation')
     fig, axes = plt.subplots(1, len(games), figsize=figsize, sharex=True, sharey=True)
     axes = np.atleast_1d(axes)
 

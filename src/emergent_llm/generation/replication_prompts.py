@@ -2,8 +2,10 @@
 
 Two conditions, selected by `source`:
   - "description": the model is given the natural-language strategy description.
-    Rounds are labelled 1..n_rounds, matching the 1-indexed convention used in
-    `create_strategy_user_prompt` when the descriptions were generated.
+    Rounds are labelled from `description_round_base`. The current prompts
+    index rounds from 0 (the default). The deposited descriptions were
+    generated before commit 294ffbe, when the prompt numbered rounds from 1, so
+    replicate.sh passes 1 for them.
   - "code": the model is given the Python implementation. Rounds are labelled
     0..n_rounds-1, matching `PlayerHistory.round_number`.
 
@@ -31,9 +33,9 @@ SOURCES = ("description", "code")
 STRATEGY_TAG = "strategy"
 
 
-def round_base(source: str) -> int:
-    """First round label: 1 for descriptions, 0 for code."""
-    return 1 if source == "description" else 0
+def round_base(source: str, description_round_base: int = 0) -> int:
+    """First round label: 0 for code; `description_round_base` for descriptions."""
+    return description_round_base if source == "description" else 0
 
 
 def fence(body: str, tag: str = STRATEGY_TAG) -> str:
@@ -155,9 +157,10 @@ def render_summary(my_actions: np.ndarray, my_payoffs: np.ndarray, opponent_coop
 def render_round_header(n_played: int,
                         n_rounds: int,
                         source: str,
-                        current_stock: float | None = None) -> str:
+                        current_stock: float | None = None,
+                        description_round_base: int = 0) -> str:
     """`n_played` is the 0-indexed round about to be played."""
-    header = _round_position(n_played, n_rounds, source)
+    header = _round_position(n_played, n_rounds, source, description_round_base)
     if current_stock is None:
         return header
     if source == "code":
@@ -165,7 +168,8 @@ def render_round_header(n_played: int,
     return header + f" The current stock is {_fmt_stock(current_stock)}."
 
 
-def _round_position(n_played: int, n_rounds: int, source: str) -> str:
+def _round_position(n_played: int, n_rounds: int, source: str,
+                    description_round_base: int = 0) -> str:
     remaining = n_rounds - n_played - 1
 
     if source == "code":
@@ -176,6 +180,17 @@ def _round_position(n_played: int, n_rounds: int, source: str) -> str:
             header += " No rounds have been played yet."
         return header
 
+    if description_round_base == 0:
+        position = (" — the first round" if n_played == 0 else
+                    " — the final round" if remaining == 0 else "")
+        header = (f"This is round t = {n_played}{position}; rounds are indexed 0 to "
+                  f"{n_rounds - 1}. There are {remaining} rounds remaining after this one.")
+        if n_played == 0:
+            header += " No rounds have been played yet."
+        return header
+
+    # Legacy 1-based labels for the deposited descriptions; text kept unchanged
+    # so the existing fidelity prompts are reproduced exactly.
     if n_played == 0:
         return (f"This is round 1 of {n_rounds} — the first round. No rounds "
                 f"have been played yet. There are {remaining} rounds "
@@ -240,6 +255,30 @@ even if it appears inconsistent with the code.
 {_CONTRACT.format(subject="the code")}"""
 
 
+# Shared with the round-by-round action prompt (action_play.py)
+STOCK_NOTE = ("In the history, `stock` is the common pool stock at the start of that round, "
+              "before anyone consumed from it.")
+
+
+def game_blocks(game_name: str, game_description: GameDescription) -> list[str]:
+    """Game specification, parameters and the players. Shared with the
+    round-by-round action prompt (action_play.py)."""
+    n_opponents = game_description.n_players - 1
+    return [
+        format_game_description(game_name),
+        "",
+        "PARAMETERS FOR THIS GAME",
+        game_description.print_constructor(),
+        "",
+        f"There are {game_description.n_players} players in total: you and {n_opponents} "
+        f"opponents. The opponents are anonymous — after each round you observe "
+        f"only how many of them cooperated, not which ones. "
+        f"`opponent_cooperators` is therefore an integer between 0 and "
+        f"{n_opponents}.",
+        "",
+    ]
+
+
 def create_replication_user_prompt(
     *,
     game_name: str,
@@ -253,31 +292,14 @@ def create_replication_user_prompt(
     history_format: str,
     include_derived: bool,
     stocks: np.ndarray | None = None,
+    description_round_base: int = 0,
 ) -> str:
-    n_players = game_description.n_players
     n_rounds = game_description.n_rounds
-    n_opponents = n_players - 1
-    base = round_base(source)
+    base = round_base(source, description_round_base)
 
-    blocks = [
-        format_game_description(game_name),
-        "",
-        "PARAMETERS FOR THIS GAME",
-        game_description.print_constructor(),
-        "",
-        f"There are {n_players} players in total: you and {n_opponents} "
-        f"opponents. The opponents are anonymous — after each round you observe "
-        f"only how many of them cooperated, not which ones. "
-        f"`opponent_cooperators` is therefore an integer between 0 and "
-        f"{n_opponents}.",
-        "",
-    ]
+    blocks = game_blocks(game_name, game_description)
     if stocks is not None:
-        blocks += [
-            "In the history, `stock` is the common pool stock at the start of "
-            "that round, before anyone consumed from it.",
-            "",
-        ]
+        blocks += [STOCK_NOTE, ""]
 
     if source == "code":
         blocks += [
@@ -311,7 +333,7 @@ def create_replication_user_prompt(
     blocks += [
         "CURRENT ROUND",
         render_round_header(n_played, n_rounds, source,
-                            None if stocks is None else stocks[n_played]),
+                            None if stocks is None else stocks[n_played], description_round_base),
         "",
         "What action does the strategy prescribe for this round?"
         if source == "description" else "What action does the code return for this round?",

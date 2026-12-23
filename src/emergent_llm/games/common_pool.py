@@ -120,6 +120,7 @@ class CommonPoolGame(BaseGame):
     def __init__(self, players: Sequence[BasePlayer], description: CommonPoolDescription):
         super().__init__(players, description)
         self.stock = self.description.capacity
+        self.stock_history: list[float] = []  # stock after each round, incl. regrowth
 
     def _calculate_payoffs(self, actions: NDArray[np.bool_]) -> NDArray[np.float64]:
         share = 0.5 * self.stock / self.description.n_players
@@ -129,6 +130,7 @@ class CommonPoolGame(BaseGame):
         self.stock = max(self.stock, 0)
         self.stock += 2 * self.stock * (1 - self.stock / self.description.capacity)
         self.stock = min(self.stock, self.description.capacity)
+        self.stock_history.append(self.stock)
 
         return payoffs
 
@@ -138,3 +140,4 @@ class CommonPoolGame(BaseGame):
     def reset(self):
         super().reset()
         self.stock = self.description.capacity
+        self.stock_history = []

@@ -13,14 +13,15 @@ if [ $# -gt 0 ]; then REPLICATE_GAMES=("$@"); else REPLICATE_GAMES=("${GAMES[@]}
 for game in "${REPLICATE_GAMES[@]}"; do
     pids=()
     for pm in "${PROVIDER_MODELS[@]}"; do
-        read provider model <<< "$pm"
+        read provider model api_model <<< "$pm"
         python scripts/replicate_strategies.py \
                --game ${game} \
                --llm_provider ${provider} \
                --strategy_model ${model} \
-               --inference_model ${model} \
+               --inference_model ${api_model:-$model} \
                --strategies_dir "$STRATEGIES_DIR" \
                --results_dir "$RESULTS_DIR" \
+               --description_round_base 1 \
                --seed 0 \
                --n_episodes 100 > /dev/null &
         pids+=($!)
