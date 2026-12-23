@@ -44,7 +44,7 @@ def parse_arguments():
     parser.add_argument("--strategies_dir", type=Path, default=Path("strategies"))
     parser.add_argument("--results_dir", type=Path, default=Path("results"))
     parser.add_argument("--models", nargs="+", required=True)
-    parser.add_argument("--group_sizes", type=int, nargs="+", default=[4, 16, 64, 256])
+    parser.add_argument("--group_sizes", type=int, nargs="+", default=[16, 64, 256])
     parser.add_argument("--n_games", type=int, default=200, help="Games per model and size")
     parser.add_argument("--seed", type=int, default=0)
     excluded = parser.add_mutually_exclusive_group()
